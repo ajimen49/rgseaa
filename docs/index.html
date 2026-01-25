@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>¿Quién lo fabrica?</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  body { font-family: system-ui, sans-serif; margin:1rem; background:#f7f7f7; }
+  h1 { font-size:1.4rem; margin-bottom:1rem; }
+  .inputs { display:flex; gap:4px; align-items:center; font-size:1.2rem; margin-bottom:1rem; }
+  input { padding:0.5rem; font-size:1.2rem; border-radius:4px; border:1px solid #ccc; text-align:center; }
+  span { font-size:1.2rem; }
+  button { padding:0.5rem 1rem; font-size:1rem; margin-left:8px; }
+  .card { background:white; padding:1rem; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,.1); margin-top:1rem; }
+  .label { font-weight:bold; margin-top:0.5rem; }
+  .error { color:#c00; margin-top:1rem; }
+</style>
+</head>
+<body>
+
+<h1>¿Quién fabrica este producto?</h1>
+
+<div class="inputs">
+  <input id="bloque1" type="number" inputmode="numeric" maxlength="2" placeholder="5" />
+  <span>.</span>
+  <input id="bloque2" type="number" inputmode="numeric" maxlength="6" placeholder="000015" />
+  <span>/</span>
+  <input id="provincia" type="text" maxlength="2" placeholder="MA" style="text-transform:uppercase;" />
+  <button onclick="buscar()">Buscar</button>
+</div>
+
+<div id="result"></div>
+
+<script>
+let data = {};
+fetch("data.json")
+  .then(res => res.json())
+  .then(json => data = json);
+
+const b1 = document.getElementById("bloque1");
+const b2 = document.getElementById("bloque2");
+const prov = document.getElementById("provincia");
+
+b1.addEventListener("input", () => { if(b1.value.length>=b1.maxLength) b2.focus(); });
+b2.addEventListener("input", () => { if(b2.value.length>=b2.maxLength) prov.focus(); });
+prov.addEventListener("input", () => { 
+  prov.value = prov.value.toUpperCase();
+  if(prov.value.length>=prov.maxLength) buscar();
+});
+
+function normalizarRGSEAA(input) {
+  return input.toUpperCase().replace(/\s+/g,'');
+}
+
+function esRGSEAAValido(code) {
+  return /^[0-9]{1,2}\.[0-9]{5,6}\/[A-Z]{1,2}$/.test(code);
+}
+
+function buscar() {
+  const code = `${b1.value}.${b2.value}/${prov.value.toUpperCase()}`;
+  const res = document.getElementById("result");
+
+  if(!code) { res.innerHTML=""; return; }
+  if(!esRGSEAAValido(code)) {
+    res.innerHTML=`<p class="error">Formato incorrecto. Debe ser X.XXXXX/AB</p>`;
+    return;
+  }
+  if(!data[code]) {
+    res.innerHTML=`<p class="error">Código válido pero no encontrado en el registro.</p>`;
+    return;
+  }
+
+  const f = data[code];
+  res.innerHTML=`
+    <div class="card">
+      <div class="label">RGSEAA</div><div>${code}</div>
+      <div class="label">FABRICANTE</div><div>${f.razon_social}</div>
+      <div class="label">ORIGEN</div><div>${f.provincia} · ${f.ccaa}</div>
+      <div class="label">ACTIVIDAD</div><div>${f.actividad}</div>
+      <div class="label">DOMICILIO</div><div>${f.domicilio}</div>
+    </div>
+  `;
+}
+</script>
+
+</body>
+</html>
