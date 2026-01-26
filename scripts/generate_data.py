@@ -3,6 +3,7 @@ import requests
 from io import BytesIO
 import json
 import hashlib
+import numpy as np
 
 url = "https://www.aesan.gob.es/AECOSAN/docs/documentos/seguridad_alimentaria/registro/251201_Industrias_RGSEAA.xlsx"
 
@@ -21,13 +22,20 @@ df = pd.read_excel(excel_data, header=1, usecols=cols)
 
 df.columns = ["rgseaa", "razon_social", "domicilio", "provincia", "ccaa", "actividad"]
 
-# ✅ Convert pandas NaN/NaT to Python None (valid JSON -> null)
-df = df.where(pd.notnull(df), None)
+# ✅ Normalize rgseaa as string keys
+df["rgseaa"] = df["rgseaa"].astype(str).str.strip().str.upper()
+
+# ✅ Replace ALL NaN (numpy NaN) with None (valid JSON null)
+df = df.replace({np.nan: None})
+
+# ✅ Optional: strip spaces in string fields
+for col in ["razon_social", "domicilio", "provincia", "ccaa", "actividad"]:
+    df[col] = df[col].apply(lambda v: v.strip() if isinstance(v, str) else v)
 
 data_json = df.set_index("rgseaa").to_dict(orient="index")
 
 with open("docs/data.json", "w", encoding="utf-8") as f:
-    # ✅ Fail fast if any NaN remains, instead of writing invalid JSON
+    # ✅ Will now succeed; if not, it means something is still NaN somewhere
     json.dump(data_json, f, ensure_ascii=False, indent=2, allow_nan=False)
 
 print(f"data.json generado correctamente! Filas procesadas: {len(df)}")
