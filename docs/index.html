@@ -1,92 +1,304 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>¿Quién lo fabrica?</title>
-<link rel="manifest" href="manifest.json">
-<style>
-  body { font-family: system-ui, sans-serif; margin:1rem; background:#f7f7f7; }
-  h1 { font-size:1.4rem; margin-bottom:1rem; }
-  .inputs { display:flex; gap:4px; align-items:center; font-size:1.2rem; margin-bottom:1rem; }
-  input { padding:0.5rem; font-size:1.2rem; border-radius:4px; border:1px solid #ccc; text-align:center; }
-  span { font-size:1.2rem; }
-  button { padding:0.5rem 1rem; font-size:1rem; margin-left:8px; }
-  .card { background:white; padding:1rem; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,.1); margin-top:1rem; }
-  .label { font-weight:bold; margin-top:0.5rem; }
-  .error { color:#c00; margin-top:1rem; }
-</style>
-<link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
- 
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Cercador RGSEEA</title>
+  <link rel="manifest" href="manifest.json">
+
+  <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+
+  <style>
+    :root{
+      --bg:#f3f4f6;
+      --card:#ffffff;
+      --text:#111827;
+      --muted:#6b7280;
+      --danger:#b91c1c;
+      --brand:#588400;
+      --shadow:0 10px 25px rgba(0,0,0,.10);
+      --radius:18px;
+    }
+
+    *{ box-sizing:border-box; }
+    html, body { height:100%; }
+
+    /* No page scrolling */
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:var(--bg);
+      color:var(--text);
+      overflow:hidden;
+    }
+
+    .app{
+      width: min(999px, 100%);
+      height: 100svh;
+      margin: 0 auto;
+
+      display:grid;
+      grid-template-rows: auto 1fr auto; /* header / inputs-area / results */
+      gap: 12px;
+
+      padding-left: 16px;
+      padding-right: 16px;
+      padding-top: max(14px, env(safe-area-inset-top));
+      padding-bottom: max(14px, env(safe-area-inset-bottom));
+
+      overflow:hidden;
+    }
+
+    header{
+      background:var(--brand);
+      color:#fff;
+      border-radius:var(--radius);
+      padding: 16px 14px;
+      box-shadow:var(--shadow);
+    }
+    header h1{
+      margin:0;
+      font-size:20px;
+      letter-spacing:.6px;
+      font-weight:900;
+      text-transform:uppercase;
+    }
+
+    /* Middle area: center inputs vertically in available space */
+    main{
+      display:grid;
+      place-items:center;
+      overflow:hidden;
+    }
+
+    .inputs{
+      width:100%;
+      max-width:760px;
+      background:var(--card);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding: 16px 12px;
+      overflow:hidden;
+    }
+
+    .row{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:10px;
+      flex-wrap:nowrap;
+      overflow:hidden;
+    }
+
+    .sep{
+      font-size:28px;
+      font-weight:900;
+      color:var(--muted);
+      user-select:none;
+      flex:0 0 auto;
+    }
+
+    input{
+      appearance:none;
+      border:2px solid #e5e7eb;
+      background:#fff;
+      border-radius:14px;
+      padding: 16px 12px;
+      font-size:34px;
+      font-weight:900;
+      text-align:center;
+      outline:none;
+      line-height:1;
+      min-width:0;
+    }
+    input:focus{
+      border-color:var(--brand);
+      box-shadow:0 0 0 4px rgba(88,132,0,.15);
+    }
+
+    #bloque1{ width: 92px; }
+    #bloque2{ width: 220px; }
+    #provincia{ width: 110px; text-transform:uppercase; }
+
+    input[type=number]::-webkit-outer-spin-button,
+    input[type=number]::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+    input[type=number]{ -moz-appearance:textfield; }
+
+    /* Results area: fixed reserved height */
+    footer{
+      overflow:hidden;
+    }
+
+    #result{
+      height: 34svh;              /* reserved space for results */
+      overflow:hidden;             /* no internal scroll */
+    }
+
+    .card, .error{
+      height: 100%;                /* fill reserved space */
+      background:var(--card);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding: 14px 14px;
+      overflow:hidden;
+      display:block;
+    }
+
+    .error{
+      color:var(--danger);
+      font-weight:900;
+      display:flex;
+      align-items:center;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      height: 100%;
+      overflow:hidden;
+    }
+
+    .pair{
+      overflow:hidden;
+    }
+
+    .label{
+      font-size:12px;
+      letter-spacing:.5px;
+      color:var(--muted);
+      font-weight:900;
+      text-transform:uppercase;
+    }
+
+    .value{
+      margin-top:4px;
+      font-size:18px;
+      font-weight:800;
+      overflow:hidden;
+      display:-webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2; /* default clamp */
+      line-clamp: 2;
+    }
+
+    /* Specific clamping per field to guarantee fit */
+    .value.rgseaa { -webkit-line-clamp: 1; line-clamp: 1; }
+    .value.fabricante { -webkit-line-clamp: 2; line-clamp: 2; }
+    .value.origen { -webkit-line-clamp: 1; line-clamp: 1; }
+    .value.actividad { -webkit-line-clamp: 2; line-clamp: 2; }
+    .value.domicilio { -webkit-line-clamp: 3; line-clamp: 3; }
+
+    /* Slightly smaller on very small screens */
+    @media (max-width: 420px){
+      input{ font-size:30px; padding:14px 10px; }
+      #bloque1{ width: 84px; }
+      #bloque2{ width: 200px; }
+      #provincia{ width: 100px; }
+      .sep{ font-size:26px; }
+      #result{ height: 36svh; }
+      .value{ font-size:17px; }
+    }
+  </style>
 </head>
+
 <body>
+  <div class="app">
+    <header>
+      <h1>CERCADOR RGSEEA</h1>
+    </header>
 
-<h1>¿Quién fabrica este producto?</h1>
+    <main>
+      <section class="inputs" aria-label="Formulario de búsqueda RGSEEA">
+        <div class="row">
+          <input id="bloque1" type="number" inputmode="numeric" maxlength="2" placeholder="5" aria-label="Bloque 1" />
+          <span class="sep">.</span>
+          <input id="bloque2" type="number" inputmode="numeric" maxlength="6" placeholder="000015" aria-label="Bloque 2" />
+          <span class="sep">/</span>
+          <input id="provincia" type="text" maxlength="2" placeholder="MA" aria-label="Provincia" />
+        </div>
+      </section>
+    </main>
 
-<div class="inputs">
-  <input id="bloque1" type="number" inputmode="numeric" maxlength="2" placeholder="5" />
-  <span>.</span>
-  <input id="bloque2" type="number" inputmode="numeric" maxlength="6" placeholder="000015" />
-  <span>/</span>
-  <input id="provincia" type="text" maxlength="2" placeholder="MA" style="text-transform:uppercase;" />
-  <button onclick="buscar()">Buscar</button>
-</div>
+    <footer>
+      <div id="result"></div>
+    </footer>
+  </div>
 
-<div id="result"></div>
+  <script>
+    let data = {};
+    fetch("data.json")
+      .then(res => res.json())
+      .then(json => data = json);
 
-<script>
-let data = {};
-fetch("data.json")
-  .then(res => res.json())
-  .then(json => data = json);
+    const b1 = document.getElementById("bloque1");
+    const b2 = document.getElementById("bloque2");
+    const prov = document.getElementById("provincia");
 
-const b1 = document.getElementById("bloque1");
-const b2 = document.getElementById("bloque2");
-const prov = document.getElementById("provincia");
+    b1.addEventListener("input", () => { if (b1.value.length >= b1.maxLength) b2.focus(); buscarSiCompleto(); });
+    b2.addEventListener("input", () => { if (b2.value.length >= b2.maxLength) prov.focus(); buscarSiCompleto(); });
+    prov.addEventListener("input", () => {
+      prov.value = prov.value.toUpperCase();
+      buscarSiCompleto();
+    });
 
-b1.addEventListener("input", () => { if(b1.value.length>=b1.maxLength) b2.focus(); });
-b2.addEventListener("input", () => { if(b2.value.length>=b2.maxLength) prov.focus(); });
-prov.addEventListener("input", () => { 
-  prov.value = prov.value.toUpperCase();
-  if(prov.value.length>=prov.maxLength) buscar();
-});
+    function esRGSEAAValido(code) {
+      return /^[0-9]{1,2}\.[0-9]{5,6}\/[A-Z]{1,2}$/.test(code);
+    }
 
-function normalizarRGSEAA(input) {
-  return input.toUpperCase().replace(/\s+/g,'');
-}
+    function buscarSiCompleto() {
+      if (b1.value && b2.value && prov.value.length === 2) buscar();
+      else document.getElementById("result").innerHTML = "";
+    }
 
-function esRGSEAAValido(code) {
-  return /^[0-9]{1,2}\.[0-9]{5,6}\/[A-Z]{1,2}$/.test(code);
-}
+    function buscar() {
+      const code = `${b1.value}.${b2.value}/${prov.value.toUpperCase()}`;
+      const res = document.getElementById("result");
 
-function buscar() {
-  const code = `${b1.value}.${b2.value}/${prov.value.toUpperCase()}`;
-  const res = document.getElementById("result");
+      if (!esRGSEAAValido(code)) {
+        res.innerHTML = `<div class="error">Formato incorrecto. Debe ser X.XXXXX/XX</div>`;
+        return;
+      }
 
-  if(!code) { res.innerHTML=""; return; }
-  if(!esRGSEAAValido(code)) {
-    res.innerHTML=`<p class="error">Formato incorrecto. Debe ser X.XXXXX/AB</p>`;
-    return;
-  }
-  if(!data[code]) {
-    res.innerHTML=`<p class="error">Código válido pero no encontrado en el registro.</p>`;
-    return;
-  }
+      const f = data[code];
+      if (!f) {
+        res.innerHTML = `<div class="error">Código válido pero no encontrado en el registro.</div>`;
+        return;
+      }
 
-  const f = data[code];
-  res.innerHTML=`
-    <div class="card">
-      <div class="label">RGSEAA</div><div>${code}</div>
-      <div class="label">FABRICANTE</div><div>${f.razon_social}</div>
-      <div class="label">ORIGEN</div><div>${f.provincia} · ${f.ccaa}</div>
-      <div class="label">ACTIVIDAD</div><div>${f.actividad}</div>
-      <div class="label">DOMICILIO</div><div>${f.domicilio}</div>
-    </div>
-  `;
-}
-</script>
+      res.innerHTML = `
+        <div class="card">
+          <div class="grid">
+            <div class="pair">
+              <div class="label">RGSEAA</div>
+              <div class="value rgseaa">${code}</div>
+            </div>
 
+            <div class="pair">
+              <div class="label">Fabricante</div>
+              <div class="value fabricante">${f.razon_social ?? ""}</div>
+            </div>
+
+            <div class="pair">
+              <div class="label">Origen</div>
+              <div class="value origen">${f.provincia ?? ""} · ${f.ccaa ?? ""}</div>
+            </div>
+
+            <div class="pair">
+              <div class="label">Actividad</div>
+              <div class="value actividad">${f.actividad ?? ""}</div>
+            </div>
+
+            <div class="pair">
+              <div class="label">Domicilio</div>
+              <div class="value domicilio">${f.domicilio ?? ""}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  </script>
 </body>
 </html>
