@@ -21,13 +21,13 @@ df = pd.read_excel(excel_data, header=1, usecols=cols)
 
 df.columns = ["rgseaa", "razon_social", "domicilio", "provincia", "ccaa", "actividad"]
 
-# ✅ Make JSON valid: convert NaN/NaT to None (-> null in JSON)
+# ✅ Convert pandas NaN/NaT to Python None (valid JSON -> null)
 df = df.where(pd.notnull(df), None)
 
 data_json = df.set_index("rgseaa").to_dict(orient="index")
 
 with open("docs/data.json", "w", encoding="utf-8") as f:
-    # ✅ prevent producing invalid JSON with NaN
+    # ✅ Fail fast if any NaN remains, instead of writing invalid JSON
     json.dump(data_json, f, ensure_ascii=False, indent=2, allow_nan=False)
 
 print(f"data.json generado correctamente! Filas procesadas: {len(df)}")
