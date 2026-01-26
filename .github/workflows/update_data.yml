@@ -10,30 +10,34 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+    # 1️⃣ Checkout usando el token automático
     - name: Checkout repo
       uses: actions/checkout@v3
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
 
+    # 2️⃣ Configurar Python
     - name: Set up Python
       uses: actions/setup-python@v4
       with:
         python-version: '3.x'
 
+    # 3️⃣ Instalar dependencias
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
         pip install pandas openpyxl requests
 
+    # 4️⃣ Ejecutar script para generar data.json
     - name: Descargar y generar data.json
       run: |
         python scripts/generate_data.py
 
-    - name: Commit y push usando GITHUB_TOKEN
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    # 5️⃣ Commit y push
+    - name: Commit y push
       run: |
         git config user.name "github-actions[bot]"
         git config user.email "github-actions[bot]@users.noreply.github.com"
         git add docs/data.json
         git commit -m "Actualizar data.json automáticamente [AESAN]" || git commit --allow-empty -m "Actualizar data.json [force]"
-        git remote set-url origin https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.git
         git push origin HEAD:main
