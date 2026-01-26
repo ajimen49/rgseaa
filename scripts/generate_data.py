@@ -32,10 +32,22 @@ df = df.replace({np.nan: None})
 for col in ["razon_social", "domicilio", "provincia", "ccaa", "actividad"]:
     df[col] = df[col].apply(lambda v: v.strip() if isinstance(v, str) else v)
 
+import math
+
 data_json = df.set_index("rgseaa").to_dict(orient="index")
 
+# ✅ Remove any float NaN/Inf that slipped through
+def json_safe(v):
+    if isinstance(v, float) and (math.isnan(v) or math.isinf(v)):
+        return None
+    return v
+
+data_json = {
+    k: {field: json_safe(value) for field, value in row.items()}
+    for k, row in data_json.items()
+}
+
 with open("docs/data.json", "w", encoding="utf-8") as f:
-    # ✅ Will now succeed; if not, it means something is still NaN somewhere
     json.dump(data_json, f, ensure_ascii=False, indent=2, allow_nan=False)
 
 print(f"data.json generado correctamente! Filas procesadas: {len(df)}")
