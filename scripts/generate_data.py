@@ -4,6 +4,7 @@ from io import BytesIO
 import json
 import hashlib
 import numpy as np
+import math
 
 url = "https://www.aesan.gob.es/AECOSAN/docs/documentos/seguridad_alimentaria/registro/251201_Industrias_RGSEAA.xlsx"
 
@@ -31,8 +32,6 @@ df = df.replace({np.nan: None})
 # ✅ Optional: strip spaces in string fields
 for col in ["razon_social", "domicilio", "provincia", "ccaa", "actividad"]:
     df[col] = df[col].apply(lambda v: v.strip() if isinstance(v, str) else v)
-
-import math
 
 data_json = df.set_index("rgseaa").to_dict(orient="index")
 
