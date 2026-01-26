@@ -2,8 +2,8 @@ name: Actualizar data.json AESAN
 
 on:
   schedule:
-    # Ejecuta cada semana a las 3:00 AM UTC (puedes cambiar la frecuencia)
-    - cron: '0 3 * * 0'
+    # Ejecuta el primer día de cada mes a las 3:00 AM UTC
+    - cron: '0 3 1 * *'
   workflow_dispatch: # permite ejecutarlo manualmente desde GitHub
 
 jobs:
