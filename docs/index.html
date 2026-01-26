@@ -41,8 +41,8 @@
       margin: 0 auto;
 
       display:grid;
-      grid-template-rows: auto 1fr auto auto; /* header / inputs-area / results / button */
-      gap: 12px;
+      grid-template-rows: auto auto auto auto; /* header / inputs / results / button */
+      gap: 16px; /* even spacing between all sections */
 
       padding-left: 16px;
       padding-right: 16px;
@@ -68,16 +68,14 @@
       text-transform:uppercase;
     }
 
-    /* Middle area: center inputs vertically in available space */
     main{
-      display:grid;
-      place-items:center;
       overflow:hidden;
     }
 
     .inputs{
       width:100%;
       max-width:760px;
+      margin: 0 auto;
       background:var(--card);
       border-radius:var(--radius);
       box-shadow:var(--shadow);
@@ -233,7 +231,7 @@
     </header>
 
     <main>
-      <section class="inputs" aria-label="Formulario de búsqueda RGSEEA">
+      <section class="inputs" aria-label="Formulario de búsqueda RGSEAA">
         <div class="row">
           <input id="bloque1" type="number" inputmode="numeric" maxlength="2" placeholder="5" aria-label="Bloque 1" />
           <span class="sep">.</span>
