@@ -2,42 +2,54 @@ name: Actualizar data.json AESAN
 
 on:
   schedule:
-    - cron: '0 3 1 * *'  # primer día de cada mes, 3AM UTC
+    - cron: "0 3 1 * *" # primer día de cada mes, 3AM UTC
   workflow_dispatch:
+
+# IMPORTANT: allow the default GITHUB_TOKEN to push commits
+permissions:
+  contents: write
 
 jobs:
   update-data:
     runs-on: ubuntu-latest
 
     steps:
-    # 1️⃣ Checkout usando el token automático
-    - name: Checkout repo
-      uses: actions/checkout@v3
-      with:
-        token: ${{ secrets.GITHUB_TOKEN }}
+      # 1️⃣ Checkout usando el token automático
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
 
-    # 2️⃣ Configurar Python
-    - name: Set up Python
-      uses: actions/setup-python@v4
-      with:
-        python-version: '3.x'
+      # 2️⃣ Configurar Python
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
 
-    # 3️⃣ Instalar dependencias
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install pandas openpyxl requests
+      # 3️⃣ Instalar dependencias
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pandas openpyxl requests
 
-    # 4️⃣ Ejecutar script para generar data.json
-    - name: Descargar y generar data.json
-      run: |
-        python scripts/generate_data.py
+      # 4️⃣ Ejecutar script para generar data.json
+      - name: Descargar y generar data.json
+        run: |
+          python scripts/generate_data.py
 
-    # 5️⃣ Commit y push
-    - name: Commit y push
-      run: |
-        git config user.name "github-actions[bot]"
-        git config user.email "github-actions[bot]@users.noreply.github.com"
-        git add docs/data.json
-        git commit -m "Actualizar data.json automáticamente [AESAN]" || git commit --allow-empty -m "Actualizar data.json [force]"
-        git push origin HEAD:main
+      # 5️⃣ Commit y push (solo si hay cambios)
+      - name: Commit y push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          git add docs/data.json
+
+          # If there are no changes, stop without failing the workflow
+          if git diff --cached --quiet; then
+            echo "No hay cambios en docs/data.json; no se hace commit."
+            exit 0
+          fi
+
+          git commit -m "Actualizar data.json automáticamente [AESAN]"
+          git push origin HEAD:main
