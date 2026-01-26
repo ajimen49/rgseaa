@@ -8,6 +8,7 @@
 
   <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
 
   <style>
@@ -40,7 +41,7 @@
       margin: 0 auto;
 
       display:grid;
-      grid-template-rows: auto 1fr auto; /* header / inputs-area / results */
+      grid-template-rows: auto 1fr auto auto; /* header / inputs-area / results / button */
       gap: 12px;
 
       padding-left: 16px;
@@ -65,7 +66,6 @@
       letter-spacing:.6px;
       font-weight:900;
       text-transform:uppercase;
-      text-align: center;
     }
 
     /* Middle area: center inputs vertically in available space */
@@ -134,7 +134,7 @@
     }
 
     #result{
-      height: 50svh;              /* reserved space for results */
+      height: 42svh;              /* reserved space for results */
       overflow:hidden;             /* no internal scroll */
     }
 
@@ -193,6 +193,26 @@
     .value.actividad { -webkit-line-clamp: 2; line-clamp: 2; }
     .value.domicilio { -webkit-line-clamp: 3; line-clamp: 3; }
 
+    /* Nova cerca button */
+    #btnNovaCerca{
+      display:none; /* hidden until results appear */
+      background:var(--brand);
+      color:#fff;
+      border:none;
+      border-radius:var(--radius);
+      padding: 16px;
+      font-size:18px;
+      font-weight:900;
+      text-transform:uppercase;
+      letter-spacing:.6px;
+      box-shadow:var(--shadow);
+      cursor:pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #btnNovaCerca:active{
+      transform: scale(0.98);
+    }
+
     /* Slightly smaller on very small screens */
     @media (max-width: 420px){
       input{ font-size:30px; padding:14px 10px; }
@@ -200,7 +220,7 @@
       #bloque2{ width: 200px; }
       #provincia{ width: 100px; }
       .sep{ font-size:26px; }
-      #result{ height: 36svh; }
+      #result{ height: 45svh; }
       .value{ font-size:17px; }
     }
   </style>
@@ -215,11 +235,11 @@
     <main>
       <section class="inputs" aria-label="Formulario de búsqueda RGSEEA">
         <div class="row">
-          <input id="bloque1" type="number" inputmode="numeric" maxlength="2" aria-label="Bloque 1" />
+          <input id="bloque1" type="number" inputmode="numeric" maxlength="2" placeholder="5" aria-label="Bloque 1" />
           <span class="sep">.</span>
-          <input id="bloque2" type="number" inputmode="numeric" maxlength="6" aria-label="Bloque 2" />
+          <input id="bloque2" type="number" inputmode="numeric" maxlength="6" placeholder="000015" aria-label="Bloque 2" />
           <span class="sep">/</span>
-          <input id="provincia" type="text" maxlength="2" aria-label="Provincia" />
+          <input id="provincia" type="text" maxlength="2" placeholder="MA" aria-label="Provincia" />
         </div>
       </section>
     </main>
@@ -227,13 +247,35 @@
     <footer>
       <div id="result"></div>
     </footer>
+
+    <button id="btnNovaCerca" aria-label="Nova cerca">Nova cerca</button>
   </div>
 
   <script>
     let data = {};
-    fetch("data.json")
-      .then(res => res.json())
-      .then(json => data = json);
+    let dataLoaded = false;
+
+    const resultEl = document.getElementById("result");
+    const btnNovaCerca = document.getElementById("btnNovaCerca");
+
+    // Show loading immediately
+    resultEl.innerHTML = `<div class="error">Cargant dades…</div>`;
+
+    fetch("data.json?v=" + Date.now())
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status} al carregar data.json`);
+        return res.json();
+      })
+      .then(json => {
+        data = json;
+        dataLoaded = true;
+        resultEl.innerHTML = ""; // clear
+        console.log("data.json carregat. Nº claus:", Object.keys(data).length);
+      })
+      .catch(err => {
+        console.error(err);
+        resultEl.innerHTML = `<div class="error">Error carregant data.json</div>`;
+      });
 
     const b1 = document.getElementById("bloque1");
     const b2 = document.getElementById("bloque2");
@@ -246,31 +288,54 @@
       buscarSiCompleto();
     });
 
+    // Nova cerca: clear inputs, hide button, focus first field
+    btnNovaCerca.addEventListener("click", () => {
+      b1.value = "";
+      b2.value = "";
+      prov.value = "";
+      resultEl.innerHTML = "";
+      btnNovaCerca.style.display = "none";
+      b1.focus();
+    });
+
     function esRGSEAAValido(code) {
       return /^[0-9]{1,2}\.[0-9]{5,6}\/[A-Z]{1,2}$/.test(code);
     }
 
     function buscarSiCompleto() {
       if (b1.value && b2.value && prov.value.length === 2) buscar();
-      else document.getElementById("result").innerHTML = "";
+      else {
+        resultEl.innerHTML = "";
+        btnNovaCerca.style.display = "none";
+      }
     }
 
     function buscar() {
+      if (!dataLoaded) {
+        resultEl.innerHTML = `<div class="error">Cargant dades…</div>`;
+        btnNovaCerca.style.display = "none";
+        return;
+      }
+
       const code = `${b1.value}.${b2.value}/${prov.value.toUpperCase()}`;
-      const res = document.getElementById("result");
 
       if (!esRGSEAAValido(code)) {
-        res.innerHTML = `<div class="error">Formato incorrecto. Debe ser X.XXXXX/XX</div>`;
+        resultEl.innerHTML = `<div class="error">Format incorrecte. Ha de ser X.XXXXX/XX</div>`;
+        btnNovaCerca.style.display = "none";
         return;
       }
 
       const f = data[code];
       if (!f) {
-        res.innerHTML = `<div class="error">Código válido pero no encontrado en el registro.</div>`;
+        resultEl.innerHTML = `<div class="error">Codi vàlid però no trobat al registre.</div>`;
+        btnNovaCerca.style.display = "none";
         return;
       }
 
-      res.innerHTML = `
+      // ✅ Hide keyboard on successful result
+      document.activeElement.blur();
+
+      resultEl.innerHTML = `
         <div class="card">
           <div class="grid">
             <div class="pair">
@@ -279,7 +344,7 @@
             </div>
 
             <div class="pair">
-              <div class="label">Fabricante</div>
+              <div class="label">Fabricant</div>
               <div class="value fabricante">${f.razon_social ?? ""}</div>
             </div>
 
@@ -289,17 +354,20 @@
             </div>
 
             <div class="pair">
-              <div class="label">Actividad</div>
+              <div class="label">Activitat</div>
               <div class="value actividad">${f.actividad ?? ""}</div>
             </div>
 
             <div class="pair">
-              <div class="label">Domicilio</div>
+              <div class="label">Domicili</div>
               <div class="value domicilio">${f.domicilio ?? ""}</div>
             </div>
           </div>
         </div>
       `;
+
+      // ✅ Show "Nova cerca" button
+      btnNovaCerca.style.display = "block";
     }
   </script>
 </body>
