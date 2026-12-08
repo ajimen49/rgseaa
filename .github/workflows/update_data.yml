@@ -2,7 +2,7 @@ name: Actualizar data.json AESAN
 
 on:
   schedule:
-    - cron: "0 3 1 * *" # primer día de cada mes, 3AM UTC
+    - cron: "0 3 1,15 * *" # días 1 y 15 de cada mes, 3AM UTC
   workflow_dispatch:
 
 # IMPORTANT: allow the default GITHUB_TOKEN to push commits
@@ -48,6 +48,14 @@ jobs:
           # If there are no changes, stop without failing the workflow
           if git diff --cached --quiet; then
             echo "No hay cambios en docs/data.json; no se hace commit."
+            # GitHub desactiva las acciones programadas tras 60 días sin commits:
+            # si el último commit tiene más de 40 días, se hace uno vacío.
+            last=$(git log -1 --format=%ct)
+            now=$(date +%s)
+            if [ $(( (now - last) / 86400 )) -ge 40 ]; then
+              git commit --allow-empty -m "Mantener activa la acción programada [keepalive]"
+              git push origin HEAD:main
+            fi
             exit 0
           fi
 
