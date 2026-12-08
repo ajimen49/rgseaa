@@ -47,7 +47,8 @@
     }
 
     *{ box-sizing:border-box; }
-    html,body{ min-height:100%; }
+    html,body{ height:100%; }
+    body{ overflow:hidden; }
 
     body{
       margin:0;
@@ -62,37 +63,29 @@
 
     .app{
       width:min(640px,100%);
-      min-height:100svh;
+      height:100svh;
       margin:0 auto;
       display:flex;
       flex-direction:column;
-      gap:18px;
+      gap:10px;
+      overflow:hidden;
       padding:
-        max(20px, env(safe-area-inset-top))
-        18px
-        max(20px, env(safe-area-inset-bottom));
+        max(12px, env(safe-area-inset-top))
+        14px
+        max(12px, env(safe-area-inset-bottom));
     }
 
     /* ---------- Header ---------- */
-    header{ text-align:center; padding:8px 0 4px; }
-    .logo{
-      width:52px; height:52px; margin:0 auto 12px;
-      display:grid; place-items:center;
-      border-radius:18px;
-      background:var(--brand);
-      color:#fff;
-      font-size:28px;
-      box-shadow:0 8px 20px color-mix(in srgb, var(--brand) 40%, transparent);
-    }
+    header{ text-align:center; padding:2px 0 0; }
     header h1{
       margin:0;
-      font-size:clamp(22px,6vw,28px);
+      font-size:clamp(20px,5.5vw,24px);
       font-weight:800;
       letter-spacing:-.01em;
     }
     header p{
-      margin:6px 0 0;
-      font-size:14px;
+      margin:2px 0 0;
+      font-size:13px;
       color:var(--muted);
     }
 
@@ -102,12 +95,12 @@
       border:1px solid var(--line);
       border-radius:var(--radius);
       box-shadow:var(--shadow);
-      padding:18px 14px 14px;
+      padding:12px 12px 10px;
     }
     .search label.title{
       display:block;
-      margin:0 4px 10px;
-      font-size:12px;
+      margin:0 4px 8px;
+      font-size:11px;
       font-weight:700;
       letter-spacing:.08em;
       text-transform:uppercase;
@@ -133,7 +126,7 @@
       background:var(--bg);
       color:var(--text);
       border-radius:14px;
-      padding:14px 2px;
+      padding:11px 2px;
       font:inherit;
       font-size:22px;
       font-weight:800;
@@ -173,7 +166,7 @@
 
     #btnCercar{
       flex:0 0 auto;
-      width:52px; height:52px;
+      width:48px; height:48px;
       border-radius:16px;
       display:grid; place-items:center;
       box-shadow:0 6px 16px color-mix(in srgb, var(--brand) 35%, transparent);
@@ -181,8 +174,8 @@
     #btnCercar svg{ width:24px; height:24px; }
 
     .hint{
-      margin:12px 4px 0;
-      font-size:13px;
+      margin:8px 4px 0;
+      font-size:12px;
       color:var(--muted);
       text-align:center;
     }
@@ -193,7 +186,7 @@
     }
 
     /* ---------- Results ---------- */
-    #result{ min-height:0; }
+    #result{ min-height:0; flex:0 1 auto; overflow:hidden; }
     #result:empty{ display:none; }
 
     .card{
@@ -207,22 +200,22 @@
     @keyframes rise{ from{ opacity:0; transform:translateY(8px);} to{ opacity:1; transform:none; } }
 
     .card-head{
-      padding:16px 18px;
+      padding:10px 16px;
       background:var(--brand-soft);
       border-bottom:1px solid var(--line);
     }
     .card-head .label{ color:var(--brand-dark); }
     .code{
-      margin-top:4px;
-      font-size:26px;
+      margin-top:2px;
+      font-size:22px;
       font-weight:800;
       letter-spacing:.02em;
       font-variant-numeric:tabular-nums;
       color:var(--brand-dark);
     }
 
-    .grid{ display:grid; padding:6px 18px 10px; }
-    .pair{ padding:12px 0; border-bottom:1px solid var(--line); }
+    .grid{ display:grid; padding:2px 16px 6px; }
+    .pair{ padding:8px 0; border-bottom:1px solid var(--line); }
     .pair:last-child{ border-bottom:none; }
     .label{
       font-size:11px;
@@ -232,17 +225,17 @@
       color:var(--muted);
     }
     .value{
-      margin-top:4px;
-      font-size:17px;
+      margin-top:2px;
+      font-size:15px;
       font-weight:600;
-      line-height:1.35;
+      line-height:1.3;
       overflow-wrap:anywhere;
     }
-    .value.fabricante{ font-size:20px; font-weight:800; }
+    .value.fabricante{ font-size:17px; font-weight:800; }
 
     .msg{
       display:flex; align-items:center; gap:12px;
-      padding:16px 18px;
+      padding:12px 16px;
       border-radius:var(--radius);
       font-weight:700;
       animation:rise .25s ease-out;
@@ -272,19 +265,27 @@
     #btnNovaCerca{
       display:none;
       width:100%;
-      padding:16px;
+      padding:13px;
       border-radius:var(--radius);
-      font-size:16px;
+      font-size:15px;
+      flex:0 0 auto;
       letter-spacing:.04em;
       text-transform:uppercase;
       box-shadow:0 6px 16px color-mix(in srgb, var(--brand) 30%, transparent);
     }
 
+    .app.has-result .hint,
+    .app.has-result footer,
+    .app.has-result header p{ display:none; }
+    .clamp2,.clamp3{ display:-webkit-box; -webkit-box-orient:vertical; overflow:hidden; }
+    .clamp2{ -webkit-line-clamp:2; line-clamp:2; }
+    .clamp3{ -webkit-line-clamp:3; line-clamp:3; }
+
     footer{
       margin-top:auto;
-      padding-top:8px;
+      padding-top:0;
       text-align:center;
-      font-size:12px;
+      font-size:11px;
       color:var(--muted);
     }
 
@@ -303,7 +304,6 @@
 <body>
   <div class="app">
     <header>
-      <div class="logo" aria-hidden="true">🏭</div>
       <h1>Cercador RGSEAA</h1>
       <p>Descobreix qui fabrica un aliment</p>
     </header>
@@ -336,6 +336,7 @@
     let data = {};
     let dataLoaded = false;
 
+    const appEl = document.querySelector(".app");
     const resultEl = document.getElementById("result");
     const btnCercar = document.getElementById("btnCercar");
     const btnNovaCerca = document.getElementById("btnNovaCerca");
@@ -350,6 +351,7 @@
     const showError = (text) => {
       resultEl.innerHTML = `<div class="msg error"><span class="ico">⚠️</span>${esc(text)}</div>`;
       btnNovaCerca.style.display = "none";
+      appEl.classList.remove("has-result");
     };
 
     showLoading();
@@ -393,6 +395,7 @@
       prov.value = "";
       resultEl.innerHTML = "";
       btnNovaCerca.style.display = "none";
+      appEl.classList.remove("has-result");
       b1.focus();
     });
 
@@ -432,7 +435,7 @@
           <div class="grid">
             <div class="pair">
               <div class="label">Fabricant</div>
-              <div class="value fabricante">${esc(f.razon_social)}</div>
+              <div class="value fabricante clamp2">${esc(f.razon_social)}</div>
             </div>
             <div class="pair">
               <div class="label">Origen</div>
@@ -440,18 +443,18 @@
             </div>
             <div class="pair">
               <div class="label">Activitat</div>
-              <div class="value">${esc(f.actividad)}</div>
+              <div class="value clamp2">${esc(f.actividad)}</div>
             </div>
             <div class="pair">
               <div class="label">Domicili</div>
-              <div class="value">${esc(f.domicilio)}</div>
+              <div class="value clamp3">${esc(f.domicilio)}</div>
             </div>
           </div>
         </div>
       `;
 
       btnNovaCerca.style.display = "block";
-      resultEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      appEl.classList.add("has-result");
     }
   </script>
 </body>
