@@ -4,6 +4,7 @@ import math
 import os
 import re
 import sys
+import time
 from datetime import datetime
 from email.utils import parsedate_to_datetime
 from io import BytesIO
@@ -18,7 +19,28 @@ PAGE_URL = "https://www.aesan.gob.es/AECOSAN/web/seguridad_alimentaria/subseccio
 # Último enlace conocido, por si la página cambia y no se encuentra ninguno
 FALLBACK_URL = "https://www.aesan.gob.es/AECOSAN/docs/documentos/seguridad_alimentaria/registro/251201_Industrias_RGSEAA.xlsx"
 OUTPUT = "docs/data.json"
-HEADERS = {"User-Agent": "Mozilla/5.0 (rgseaa-updater)"}
+# Antes de cambiarlo, el script funcionaba sin cabeceras propias (User-Agent de requests).
+# Se prueba primero así y, si falla, con un User-Agent de navegador.
+HEADER_SETS = [None, {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"}]
+ATTEMPTS = 3
+
+
+def request_with_retries(method, url, timeout, **kw):
+    """GET/HEAD con reintentos y espera creciente; prueba con distintas cabeceras."""
+    last = None
+    for attempt in range(1, ATTEMPTS + 1):
+        for headers in HEADER_SETS:
+            try:
+                r = requests.request(method, url, headers=headers, timeout=timeout, **kw)
+                if r.status_code < 500:
+                    return r
+                last = f"HTTP {r.status_code}"
+            except requests.RequestException as e:
+                last = str(e)
+            print(f"  intento {attempt}/{ATTEMPTS} fallido para {method} {url}: {last}")
+        if attempt < ATTEMPTS:
+            time.sleep(30 * attempt)
+    raise Exception(f"No se pudo acceder a {url}: {last}")
 
 
 def find_candidate_urls(html, base_url):
@@ -46,7 +68,7 @@ def date_from_name(url):
 
 def last_modified(url):
     try:
-        r = requests.head(url, headers=HEADERS, allow_redirects=True, timeout=60)
+        r = requests.head(url, headers=HEADER_SETS[0], allow_redirects=True, timeout=30)
         if r.ok and r.headers.get("Last-Modified"):
             return parsedate_to_datetime(r.headers["Last-Modified"]).replace(tzinfo=None)
     except Exception as e:
@@ -67,7 +89,7 @@ def pick_latest(urls):
 
 def find_latest_url():
     try:
-        r = requests.get(PAGE_URL, headers=HEADERS, timeout=60)
+        r = request_with_retries("GET", PAGE_URL, timeout=45)
         r.raise_for_status()
         urls = find_candidate_urls(r.text, PAGE_URL)
         if urls:
@@ -87,7 +109,7 @@ def json_safe(v):
 def main():
     url = find_latest_url()
     print("Descargando Excel desde:", url)
-    resp = requests.get(url, headers=HEADERS, timeout=300)
+    resp = request_with_retries("GET", url, timeout=300)
     if resp.status_code != 200:
         raise Exception(f"No se pudo descargar el Excel. Código HTTP: {resp.status_code}")
 
