@@ -356,21 +356,60 @@
 
     showLoading();
 
-    fetch("data.json?v=" + Date.now())
-      .then(res => {
+    // Les dades es guarden al dispositiu (Cache Storage) i només es tornen a
+    // baixar quan canvien al servidor (validació amb ETag / Last-Modified).
+    const DATA_URL = "data.json";
+    const CACHE_NAME = "rgseaa-data-v1";
+
+    function applyData(json) {
+      data = json;
+      dataLoaded = true;
+      resultEl.innerHTML = "";
+      console.log("data.json carregat. Nº claus:", Object.keys(data).length);
+    }
+
+    async function loadData() {
+      const hasCache = "caches" in window;
+      let cache = null, cached = null;
+
+      if (hasCache) {
+        try {
+          cache = await caches.open(CACHE_NAME);
+          cached = await cache.match(DATA_URL);
+        } catch (e) { cache = null; }
+      }
+
+      // 1) Si ja hi ha còpia local, s'usa immediatament
+      let usedCache = false;
+      if (cached) {
+        try {
+          applyData(await cached.clone().json());
+          usedCache = true;
+        } catch (e) { console.warn("Còpia local invàlida", e); }
+      }
+
+      // 2) Comprova si hi ha una versió nova (només baixa si ha canviat)
+      const headers = {};
+      if (usedCache) {
+        const etag = cached.headers.get("ETag");
+        const lm = cached.headers.get("Last-Modified");
+        if (etag) headers["If-None-Match"] = etag;
+        else if (lm) headers["If-Modified-Since"] = lm;
+      }
+
+      try {
+        const res = await fetch(DATA_URL, { headers, cache: "no-store" });
+        if (res.status === 304) return;
         if (!res.ok) throw new Error(`HTTP ${res.status} al carregar data.json`);
-        return res.json();
-      })
-      .then(json => {
-        data = json;
-        dataLoaded = true;
-        resultEl.innerHTML = "";
-        console.log("data.json carregat. Nº claus:", Object.keys(data).length);
-      })
-      .catch(err => {
+        if (cache) { try { await cache.put(DATA_URL, res.clone()); } catch (e) { console.warn(e); } }
+        applyData(await res.json());
+      } catch (err) {
         console.error(err);
-        showError("Error carregant data.json");
-      });
+        if (!usedCache) showError("Error carregant data.json");
+      }
+    }
+
+    loadData();
 
     const b1 = document.getElementById("bloque1");
     const b2 = document.getElementById("bloque2");
